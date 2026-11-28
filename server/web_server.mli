@@ -16,7 +16,8 @@ module Http_route : sig
     | Media of { path : string }
     | Static of { path : string }
     | Api of Api.Endpoint.t
-    | Page (* Single-page application at [index.html] *)
+    | Page of { post : Database_schema.Post.t option }
+    (* Single-page application at [index.html], previewing [post] for OpenGraph *)
     | Login
     | Logout
     | Not_found (* [index.html] with status 404 *)

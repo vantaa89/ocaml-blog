@@ -11,7 +11,7 @@ module Http_route = struct
     | Media of { path : string }
     | Static of { path : string }
     | Api of Api.Endpoint.t
-    | Page
+    | Page of { post : Database_schema.Post.t option }
     | Login
     | Logout
     | Not_found
@@ -22,7 +22,7 @@ module Http_route = struct
     match Cohttp.Request.meth request with
     | `GET | `HEAD ->
       (match segments with
-       | [] -> return Page
+       | [] -> return (Page { post = None })
        | prefix :: rest ->
          let file_path = String.concat rest ~sep:"/" in
          (match String.equal prefix media_url, String.equal prefix static_url with
@@ -44,9 +44,10 @@ module Http_route = struct
                 | None -> Not_found
                 | Some post ->
                   (match Database.Post.visible_to ~viewer post with
-                   | true -> Page
+                   | true -> Page { post = Some post }
                    | false -> Not_found))
-             | Home | Posts _ | New_post | About | Search _ | Login -> return Page)))
+             | Home | Posts _ | New_post | About | Search _ | Login ->
+               return (Page { post = None }))))
     | `POST ->
       let route =
         match segments with
@@ -86,23 +87,45 @@ let serve_file ~docroot ~path =
   | `No | `Unknown -> Server.respond_string ~status:`Not_found "File not found"
 ;;
 
-let serve_index ~static_dir ~status =
+let serve_index
+      ~static_dir
+      ~status
+      ~path_and_query
+      ~(post : Database_schema.Post.t option)
+  =
   let file = static_dir ^/ "index.html" in
   match%bind Sys.file_exists file with
   | `No | `Unknown -> Server.respond_string ~status:`Not_found "File not found"
   | `Yes ->
     let%bind template = Reader.file_contents file in
+    let escape value =
+      let escaped = Buffer.create (String.length value) in
+      Cmarkit_html.buffer_add_html_escaped_string escaped value;
+      Buffer.contents escaped
+    in
+    let title =
+      Option.value_map post ~default:Owner_profile.info.name ~f:(fun post -> post.title)
+    in
+    let thumbnail =
+      Option.bind post ~f:Database_schema.Post.thumbnail
+      |> Option.value ~default:Urls.placeholder_thumbnail
+    in
+    let absolute url =
+      (* Not concatenation, since a thumbnail may be an external url, which [resolve]
+         leaves as it is. *)
+      Uri.of_string url
+      |> Uri.resolve "https" (Uri.of_string Owner_profile.info.url)
+      |> Uri.to_string
+    in
     let html =
       List.fold
-        [ "{{name}}", Owner_profile.info.name
-        ; "{{description}}", Owner_profile.info.description
+        [ "{{title}}", escape title
+        ; "{{site_name}}", escape Owner_profile.info.name
+        ; "{{url}}", escape (absolute path_and_query)
+        ; "{{image}}", escape (absolute thumbnail)
         ]
         ~init:template
-        ~f:(fun html (pattern, value) ->
-          (* [value] needs to be escaped *)
-          let escaped = Buffer.create (String.length value) in
-          Cmarkit_html.buffer_add_html_escaped_string escaped value;
-          String.substr_replace_all html ~pattern ~with_:(Buffer.contents escaped))
+        ~f:(fun html (pattern, with_) -> String.substr_replace_all html ~pattern ~with_)
     in
     Server.respond_string
       ~status
@@ -122,15 +145,22 @@ let serve ~time_source db (config : Config.t) =
   let http_handler (config : Config.t) () ~body _address request =
     let now = Time_source.now time_source in
     let%bind route = Http_route.of_request ~db ~now request in
+    let path_and_query = Uri.path_and_query (Cohttp.Request.uri request) in
     let dispatch () =
       match route with
       | Media { path } -> serve_file ~docroot:config.media_dir ~path
       | Static { path } -> serve_file ~docroot:config.static_dir ~path
-      | Page -> serve_index ~static_dir:config.static_dir ~status:`OK
+      | Page { post } ->
+        serve_index ~static_dir:config.static_dir ~status:`OK ~path_and_query ~post
       | Login -> Session_authenticator.login session_authenticator ~db ~now ~body request
       | Logout -> Session_authenticator.logout ~db request
       | Api endpoint -> Api.respond ~db ~media_dir:config.media_dir ~body endpoint request
-      | Not_found -> serve_index ~static_dir:config.static_dir ~status:`Not_found
+      | Not_found ->
+        serve_index
+          ~static_dir:config.static_dir
+          ~status:`Not_found
+          ~path_and_query
+          ~post:None
     in
     match Cohttp.Request.meth request with
     | `GET -> dispatch ()
@@ -147,7 +177,7 @@ let serve ~time_source db (config : Config.t) =
        | Not_found
          (* This enables API requests with wrong path to see a 404 rather than a 403 *) ->
          dispatch ()
-       | Media _ | Static _ | Page | Login | Logout ->
+       | Media _ | Static _ | Page _ | Login | Logout ->
          with_same_origin_check request ~f:dispatch)
   in
   Rpc_websocket.Rpc.serve

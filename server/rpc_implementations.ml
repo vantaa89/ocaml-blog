@@ -70,9 +70,7 @@ let posts_to_summaries db ?query (posts : Database_schema.Post.t list) =
            (primary_content post)
            ~query
            ~max_length:Rpcs.Post_summary.max_excerpt_length
-     ; thumbnail =
-         Map.data content
-         |> List.find_map ~f:(fun markdown -> Utils.first_image ~markdown)
+     ; thumbnail = Database_schema.Post.thumbnail post
      ; created_at = post.created_at
      ; tags = List.map tags ~f:(fun tag -> tag.name)
      ; languages = Map.keys content

@@ -67,6 +67,9 @@ module Post : sig
   include Table with type t := t
 
   val content_by_language : t -> string Language.Map.t
+
+  (** The first image of the post, English first *)
+  val thumbnail : t -> string option
 end
 
 module Publication : sig

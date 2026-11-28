@@ -191,6 +191,12 @@ module Post = struct
     |> Map.filter_map ~f:Fn.id
   ;;
 
+  let thumbnail t =
+    content_by_language t
+    |> Map.data
+    |> List.find_map ~f:(fun markdown -> Utils.first_image ~markdown)
+  ;;
+
   let columns = Fields.names
 
   let of_row row : t =

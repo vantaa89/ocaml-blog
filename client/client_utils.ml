@@ -33,8 +33,6 @@ let link ?(attrs = []) route children =
     children
 ;;
 
-let placeholder_thumbnail = "/static/placeholder.jpeg"
-
 let tag_node tag =
   link
     ~attrs:[ Vdom.Attr.class_ "tag" ]
@@ -63,7 +61,8 @@ let post_card
              ~attrs:[ Vdom.Attr.class_ "post-card-image" ]
              [ Vdom.Node.img
                  ~attrs:
-                   [ Vdom.Attr.src (Option.value thumbnail ~default:placeholder_thumbnail)
+                   [ Vdom.Attr.src
+                       (Option.value thumbnail ~default:Urls.placeholder_thumbnail)
                    ]
                  ()
              ]

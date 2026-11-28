@@ -54,7 +54,7 @@ let home =
       "/static/icons" ^/ file
     in
     let profile_node =
-      let ({ name; description; profile_picture; links } : Owner_profile.t) =
+      let ({ name; description; profile_picture; links; _ } : Owner_profile.t) =
         Owner_profile.info
       in
       Node.div

@@ -1,5 +1,6 @@
 ((name "Your Name")
  (description "A short line about you")
+ (url https://example.com)
  (profile_picture /media/profile_picture.jpeg)
  (links
   ((Github https://github.com/your-account)

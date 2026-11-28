@@ -13,6 +13,7 @@ end
 type t =
   { name : string
   ; description : string
+  ; url : string
   ; profile_picture : string
   ; links : (Social_media.t * string) list
   }

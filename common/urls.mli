@@ -8,3 +8,4 @@ val websocket_path : string
 val media_path : string
 val login_path : string
 val logout_path : string
+val placeholder_thumbnail : string

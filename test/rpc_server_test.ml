@@ -96,7 +96,7 @@ let%expect_test "a post card shows the first [![](url)] of the post, English fir
   return ()
 ;;
 
-let%expect_test "the page carries the site's name and description" =
+let%expect_test "the page carries the site's name" =
   let%bind _response, page =
     with_seeded_server ~f:(fun server -> Server_test_helpers.get server ~path:"/")
   in
@@ -106,13 +106,63 @@ let%expect_test "the page carries the site's name and description" =
          page
          ~substring:[%string "<title>%{Owner_profile.info.name}</title>"]
        : bool)
-    , (String.is_substring
-         page
-         ~substring:[%string {|content="%{Owner_profile.info.description}"|}]
-       : bool)
     , (String.is_substring page ~substring:"{{" : bool)];
-  [%expect {| (true true false) |}];
+  [%expect {| (true false) |}];
   return ()
+;;
+
+let%expect_test "a post's page previews its title and first image" =
+  let posts =
+    [ { (post ~id:1 ~slug:"with-image" ~title:"With \"image\"" ~special_post:false) with
+        content_en = Some "Some text.\n\n![](/media/2026-08-01/a.png)"
+      }
+    ; post ~id:2 ~slug:"without-image" ~title:"Without image" ~special_post:false
+    ; { (post ~id:3 ~slug:"external-image" ~title:"External image" ~special_post:false) with
+        content_en = Some "![](https://example.com/b.png)"
+      }
+    ]
+  in
+  let print_preview server ~path =
+    let%map _response, page = Server_test_helpers.get server ~path in
+    String.split_lines page
+    |> List.map ~f:String.strip
+    |> List.filter ~f:(String.is_prefix ~prefix:"<meta property=\"og:")
+    |> List.iter ~f:print_endline
+  in
+  Server_test_helpers.with_server
+    (Database.For_testing.create_in_memory ~users:[ author ] ~posts ())
+    ~f:(fun server ->
+      let%bind () = print_preview server ~path:"/post/with-image" in
+      [%expect
+        {|
+        <meta property="og:title" content="With &quot;image&quot;">
+        <meta property="og:type" content="website">
+        <meta property="og:image" content="https://seojune.org/media/2026-08-01/a.png">
+        <meta property="og:url" content="https://seojune.org/post/with-image">
+        <meta property="og:site_name" content="Seojune Lee">
+        <meta property="og:locale" content="en_US">
+        |}];
+      let%bind () = print_preview server ~path:"/post/without-image" in
+      [%expect
+        {|
+        <meta property="og:title" content="Without image">
+        <meta property="og:type" content="website">
+        <meta property="og:image" content="https://seojune.org/static/placeholder.jpeg">
+        <meta property="og:url" content="https://seojune.org/post/without-image">
+        <meta property="og:site_name" content="Seojune Lee">
+        <meta property="og:locale" content="en_US">
+        |}];
+      let%bind () = print_preview server ~path:"/post/external-image" in
+      [%expect
+        {|
+        <meta property="og:title" content="External image">
+        <meta property="og:type" content="website">
+        <meta property="og:image" content="https://example.com/b.png">
+        <meta property="og:url" content="https://seojune.org/post/external-image">
+        <meta property="og:site_name" content="Seojune Lee">
+        <meta property="og:locale" content="en_US">
+        |}];
+      return ())
 ;;
 
 let%expect_test "the page carries the content security policy" =
