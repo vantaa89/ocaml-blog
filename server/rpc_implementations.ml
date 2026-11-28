@@ -16,6 +16,7 @@ let post_to_rpc db (post : Database_schema.Post.t) =
    ; slug = post.slug
    ; content = Database_schema.Post.content_by_language post
    ; created_at = post.created_at
+   ; read_minutes = Utils.read_minutes ~markdown:(primary_content post)
    ; tags = List.map tags ~f:(fun (tag : Database_schema.Tag.t) -> tag.name)
    ; special_post = post.special_post
    ; hidden = post.hidden
@@ -72,6 +73,7 @@ let posts_to_summaries db ?query (posts : Database_schema.Post.t list) =
            ~max_length:Rpcs.Post_summary.max_excerpt_length
      ; thumbnail = Database_schema.Post.thumbnail post
      ; created_at = post.created_at
+     ; read_minutes = Utils.read_minutes ~markdown:(primary_content post)
      ; tags = List.map tags ~f:(fun tag -> tag.name)
      ; languages = Map.keys content
      }

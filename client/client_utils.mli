@@ -5,9 +5,6 @@ open! Import
 val zone : Time_float.Zone.t
 val format_time : Time_ns.t -> string
 
-(** An estimated reading time, ["N min read"]. *)
-val read_time : string -> string
-
 (** [Rpcs.Post.content] maps each language to its markdown; English is the default. *)
 val primary_content : string Map.M(Language).t -> string option
 
@@ -21,6 +18,15 @@ val paginate : 'a list -> page:int -> 'a list
 val link : ?attrs:Vdom.Attr.t list -> Route.t -> Vdom.Node.t list -> Vdom.Node.t
 
 val tag_node : string -> Vdom.Node.t
+
+val post_meta
+  :  created_at:Time_ns.t
+  -> read_minutes:int
+  -> languages:Language.t list
+  -> tags:string list
+  -> author_actions:Vdom.Node.t list
+  -> language_toggle:Vdom.Node.t
+  -> Vdom.Node.t
 
 val post_card : Rpcs.Post_summary.t -> Vdom.Node.t
 

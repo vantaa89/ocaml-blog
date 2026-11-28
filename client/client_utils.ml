@@ -2,7 +2,6 @@ open! Core
 open! Import
 open Bonsai.Let_syntax
 
-let words_per_minute = 150
 let zone = Time_float.Zone.of_utc_offset_explicit_name ~name:"KST" ~hours:9
 
 let format_time time =
@@ -12,15 +11,6 @@ let format_time time =
   let day = Date.day date in
   let year = Date.year date in
   [%string "%{month} %{day#Int}, %{year#Int}"]
-;;
-
-let read_time markdown =
-  let words =
-    String.split_on_chars markdown ~on:[ ' '; '\n'; '\t'; '\r' ]
-    |> List.count ~f:(Fn.non String.is_empty)
-  in
-  let minutes = Int.max 1 ((words + words_per_minute - 1) / words_per_minute) in
-  [%string "%{minutes#Int} min read"]
 ;;
 
 let link ?(attrs = []) route children =
@@ -47,32 +37,60 @@ let tag_node tag =
     ]
 ;;
 
+let post_meta ~created_at ~read_minutes ~languages ~tags ~author_actions ~language_toggle =
+  let open Vdom in
+  let languages =
+    Node.span
+      [ Node.span ~attrs:[ Attr.class_ "language-icon" ] []
+      ; Node.text (List.map languages ~f:Language.to_code |> String.concat ~sep:"/")
+      ]
+  in
+  let parts =
+    [ Node.text (format_time created_at)
+    ; Node.text [%string "%{read_minutes#Int} min read"]
+    ; languages
+    ]
+    @ author_actions
+  in
+  Node.div
+    ~attrs:[ Attr.class_ "post-meta" ]
+    [ Node.div
+        (Node.p
+           ~attrs:[ Attr.class_ "post-time" ]
+           (List.intersperse parts ~sep:(Node.text " · "))
+         :: List.map tags ~f:tag_node)
+    ; language_toggle
+    ]
+;;
+
 let post_card
-      ({ title; slug; excerpt = _; thumbnail; created_at; tags; languages } :
+      ({ title; slug; excerpt = _; thumbnail; created_at; read_minutes; tags; languages } :
         Rpcs.Post_summary.t)
   =
   let route : Route.t = Post { slug } in
-  let languages = List.map languages ~f:Language.to_code |> String.concat ~sep:"/" in
   Vdom.Node.div
     ~attrs:[ Vdom.Attr.class_ "post-card" ]
-    ([ link
-         route
-         [ Vdom.Node.div
-             ~attrs:[ Vdom.Attr.class_ "post-card-image" ]
-             [ Vdom.Node.img
-                 ~attrs:
-                   [ Vdom.Attr.src
-                       (Option.value thumbnail ~default:Urls.placeholder_thumbnail)
-                   ]
-                 ()
-             ]
-         ]
-     ; link ~attrs:[ Vdom.Attr.class_ "post-title" ] route [ Vdom.Node.text title ]
-     ; Vdom.Node.p
-         ~attrs:[ Vdom.Attr.class_ "post-time" ]
-         [ Vdom.Node.text [%string "%{format_time created_at} · 🌐︎ %{languages}"] ]
-     ]
-     @ List.map tags ~f:tag_node)
+    [ link
+        route
+        [ Vdom.Node.div
+            ~attrs:[ Vdom.Attr.class_ "post-card-image" ]
+            [ Vdom.Node.img
+                ~attrs:
+                  [ Vdom.Attr.src
+                      (Option.value thumbnail ~default:Urls.placeholder_thumbnail)
+                  ]
+                ()
+            ]
+        ]
+    ; link ~attrs:[ Vdom.Attr.class_ "post-title" ] route [ Vdom.Node.text title ]
+    ; post_meta
+        ~created_at
+        ~read_minutes
+        ~languages
+        ~tags
+        ~author_actions:[]
+        ~language_toggle:Vdom.Node.none
+    ]
 ;;
 
 let status_node ?(attrs = []) ~heading children =

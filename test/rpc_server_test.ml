@@ -60,8 +60,8 @@ let%expect_test "the post list excludes special posts" =
   [%expect
     {|
     (((title "Hello world") (slug hello-world) (excerpt "Content of Hello world")
-      (thumbnail ()) (created_at "2026-08-02 15:00:00Z") (tags (Tag))
-      (languages (English)))) |}];
+      (thumbnail ()) (created_at "2026-08-02 15:00:00Z") (read_minutes 1)
+      (tags (Tag)) (languages (English)))) |}];
   return ()
 ;;
 
@@ -234,8 +234,8 @@ let%expect_test "a post is fetched by slug, with its tags and languages" =
     {|
     (((title "Hello world") (slug hello-world)
       (content ((English "Content of Hello world")))
-      (created_at "2026-08-02 15:00:00Z") (tags (Tag)) (special_post false)
-      (hidden false))) |}];
+      (created_at "2026-08-02 15:00:00Z") (read_minutes 1) (tags (Tag))
+      (special_post false) (hidden false))) |}];
   return ()
 ;;
 
@@ -250,8 +250,8 @@ let%expect_test "search centers the excerpt on the match and ignores short queri
       [%expect
         {|
     (((title "Hello world") (slug hello-world) (excerpt "Content of Hello world")
-      (thumbnail ()) (created_at "2026-08-02 15:00:00Z") (tags (Tag))
-      (languages (English)))) |}];
+      (thumbnail ()) (created_at "2026-08-02 15:00:00Z") (read_minutes 1)
+      (tags (Tag)) (languages (English)))) |}];
       return ()))
 ;;
 
@@ -317,18 +317,21 @@ let%expect_test
     {|
     ((main_post
       (((title main) (slug main) (content ((English "Content of main")))
-        (created_at "2026-08-01 15:00:00Z") (tags ()) (special_post true)
-        (hidden false))))
+        (created_at "2026-08-01 15:00:00Z") (read_minutes 1) (tags ())
+        (special_post true) (hidden false))))
      (recent_posts
       (((title Seventh) (slug seventh) (excerpt "Content of Seventh")
-        (thumbnail ()) (created_at "2026-08-07 15:00:00Z") (tags ())
-        (languages (English)))
+        (thumbnail ()) (created_at "2026-08-07 15:00:00Z") (read_minutes 1)
+        (tags ()) (languages (English)))
        ((title Sixth) (slug sixth) (excerpt "Content of Sixth") (thumbnail ())
-        (created_at "2026-08-06 15:00:00Z") (tags ()) (languages (English)))
+        (created_at "2026-08-06 15:00:00Z") (read_minutes 1) (tags ())
+        (languages (English)))
        ((title Fifth) (slug fifth) (excerpt "Content of Fifth") (thumbnail ())
-        (created_at "2026-08-05 15:00:00Z") (tags ()) (languages (English)))
+        (created_at "2026-08-05 15:00:00Z") (read_minutes 1) (tags ())
+        (languages (English)))
        ((title Fourth) (slug fourth) (excerpt "Content of Fourth") (thumbnail ())
-        (created_at "2026-08-04 15:00:00Z") (tags ()) (languages (English)))))
+        (created_at "2026-08-04 15:00:00Z") (read_minutes 1) (tags ())
+        (languages (English)))))
      (publications
       (((title "A paper") (image_url /media/2024-01-15/paper.png)
         (authors "An author") (journal "A journal")
@@ -395,8 +398,8 @@ let%expect_test "the author creates a post and edits it" =
       [%expect
         {|
         (((title First) (slug first) (content ((English Hello)))
-          (created_at "2026-08-01 00:00:00Z") (tags ()) (special_post false)
-          (hidden false))) |}];
+          (created_at "2026-08-01 00:00:00Z") (read_minutes 1) (tags ())
+          (special_post false) (hidden false))) |}];
       let%bind updated =
         Rpc.Rpc.dispatch_exn
           Rpcs.Update_post.rpc
@@ -414,8 +417,8 @@ let%expect_test "the author creates a post and edits it" =
       [%expect
         {|
         (((title "First, revised") (slug first-revised) (content ((English Hello)))
-          (created_at "2026-08-01 00:00:00Z") (tags ()) (special_post false)
-          (hidden false))) |}];
+          (created_at "2026-08-01 00:00:00Z") (read_minutes 1) (tags ())
+          (special_post false) (hidden false))) |}];
       return ()))
 ;;
 

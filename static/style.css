@@ -924,8 +924,9 @@ h1#title {
     flex-direction: row;
 }
 
-/* The time, read time, languages and tags on one side, the language toggle on the other */
-.post-detail-meta {
+/* The time, read time, languages and tags on one side, and
+   on a post's page the language toggle on the other */
+.post-meta {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -937,6 +938,18 @@ h1#title {
     color: #AAA;
     margin-top: 0px;
     margin-bottom: 5px;
+}
+
+/* A mask rather than an emoji, which Android draws in colour whatever the variation selector */
+.language-icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 0.25em;
+    vertical-align: -0.15em;
+    background-color: currentColor;
+    -webkit-mask: url("/static/icons/globe.svg") center / contain no-repeat;
+    mask: url("/static/icons/globe.svg") center / contain no-repeat;
 }
 
 .post-detail-header .tag {

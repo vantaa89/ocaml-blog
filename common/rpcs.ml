@@ -15,6 +15,7 @@ module Post = struct
     ; slug : string
     ; content : string Map.M(Language).t
     ; created_at : Time_ns_alternate_sexp.t
+    ; read_minutes : int
     ; tags : string list
     ; special_post : bool
     ; hidden : bool
@@ -31,6 +32,7 @@ module Post_summary = struct
     ; excerpt : string
     ; thumbnail : string option
     ; created_at : Time_ns_alternate_sexp.t
+    ; read_minutes : int
     ; tags : string list
     ; languages : Language.t list
     }

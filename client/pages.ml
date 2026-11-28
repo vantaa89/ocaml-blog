@@ -458,25 +458,13 @@ let post_detail ~slug =
     Client_utils.of_poll poll ~f:(fun post ->
       match post with
       | None -> Client_utils.not_found_node
-      | Some { title; content; created_at; tags; hidden; _ } ->
-        let read_time =
-          Client_utils.primary_content content |> Option.map ~f:Client_utils.read_time
-        in
+      | Some { title; content; created_at; read_minutes; tags; hidden; _ } ->
         let languages = Map.keys content in
-        let post_time_node =
-          let languages =
-            List.map languages ~f:Language.to_code |> String.concat ~sep:"/"
-          in
-          let parts =
-            List.filter_opt
-              [ Some (Client_utils.format_time created_at)
-              ; read_time
-              ; Some [%string "🌐︎ %{languages}"]
-              ]
-          in
-          let author_action =
-            let hide_toggle =
-              Node.button
+        let author_actions =
+          match current_user with
+          | Not_logged_in -> []
+          | Logged_in _ ->
+            [ Node.button
                 ~attrs:
                   [ Attr.class_ "author-action"
                   ; Attr.type_ "button"
@@ -490,22 +478,11 @@ let post_detail ~slug =
                      | true -> "unhide"
                      | false -> "hide")
                 ]
-            in
-            match current_user with
-            | Not_logged_in -> []
-            | Logged_in _ ->
-              [ Node.text " · "
-              ; hide_toggle
-              ; Node.text " · "
-              ; Client_utils.link
-                  ~attrs:[ Attr.class_ "author-action" ]
-                  (Edit_post { slug })
-                  [ Node.text "edit" ]
-              ]
-          in
-          Node.p
-            ~attrs:[ Attr.class_ "post-time" ]
-            (Node.text (String.concat parts ~sep:" · ") :: author_action)
+            ; Client_utils.link
+                ~attrs:[ Attr.class_ "author-action" ]
+                (Edit_post { slug })
+                [ Node.text "edit" ]
+            ]
         in
         let language_toggle =
           match List.length languages > 1 with
@@ -519,11 +496,13 @@ let post_detail ~slug =
               [ Node.div
                   ~attrs:[ Attr.class_ "post-detail-title" ]
                   [ Node.h1 [ Node.text title ] ]
-              ; Node.div
-                  ~attrs:[ Attr.class_ "post-detail-meta" ]
-                  [ Node.div (post_time_node :: List.map tags ~f:Client_utils.tag_node)
-                  ; language_toggle
-                  ]
+              ; Client_utils.post_meta
+                  ~created_at
+                  ~read_minutes
+                  ~languages
+                  ~tags
+                  ~author_actions
+                  ~language_toggle
               ]
           ; html_node ~tag:"div" ~attrs:[ Attr.class_ "post-detail-content" ] ~html
           ])
